@@ -1,11 +1,20 @@
 import re
 
+from .rules import DEAD_PEOPLE, IMPORTANT_PEOPLE, DEATH_KEYWORDS
+
+
 def is_non_news(text: str) -> bool:
     """
     Detects casual/non-news statements
     Returns True if text is NOT a news item
     """
     text = text.lower().strip()
+
+    # If sentence is short but clearly mentions a famous (dead or important) person + death keywords,
+    # treat it as news rather than casual chat (e.g., "abdul kalam is dead").
+    important_names = set(DEAD_PEOPLE) | set(IMPORTANT_PEOPLE)
+    if any(person in text for person in important_names) and any(k in text for k in DEATH_KEYWORDS):
+        return False
 
     # Too short to be news
     if len(text.split()) < 5:

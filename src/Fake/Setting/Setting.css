@@ -1,0 +1,75 @@
+.settings-wrapper{
+display:flex;
+min-height:100vh;
+background:#0f172a;
+color:white;
+font-family:sans-serif;
+}
+
+.settings-sidebar{
+width:250px;
+background:#020617;
+padding:30px;
+}
+
+.settings-sidebar ul{
+list-style:none;
+padding:0;
+}
+
+.settings-sidebar li{
+padding:12px 0;
+cursor:pointer;
+color:#94a3b8;
+}
+
+.settings-sidebar li:hover{
+color:white;
+}
+
+.settings-content{
+flex:1;
+padding:40px;
+}
+
+.settings-card{
+background:#1e293b;
+padding:25px;
+border-radius:10px;
+margin-bottom:25px;
+}
+
+.settings-card input,
+.settings-card textarea,
+.settings-card select{
+width:100%;
+padding:10px;
+margin-top:10px;
+margin-bottom:15px;
+background:#020617;
+border:none;
+color:white;
+border-radius:6px;
+}
+
+.primary{
+background:#3b82f6;
+padding:10px 18px;
+border:none;
+color:white;
+border-radius:6px;
+cursor:pointer;
+}
+
+.delete-btn{
+background:#ef4444;
+padding:10px 18px;
+border:none;
+color:white;
+border-radius:6px;
+cursor:pointer;
+}
+
+.danger-zone{
+border:1px solid #ef4444;
+}

@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "https://fake-news-nrdn.onrender.com/api/auth",
+  baseURL: "http://localhost:5000/api/news",
   withCredentials: true,
 });
 

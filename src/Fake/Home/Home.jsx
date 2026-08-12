@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { MdArticle } from "react-icons/md";
 import { LuLoader } from "react-icons/lu";
 import { Navbar } from  "../Nav/Navbar.jsx";
@@ -7,6 +8,7 @@ import { analyzeNews } from "../api/newsApi.js";
 import "./Home.css";
 
 export const Home = () => {
+    const navigate = useNavigate();
     const[input, setInput] = useState("");
     const[loading, setLoading] = useState(false);
     const[result, setResult] = useState("");
@@ -92,7 +94,36 @@ export const Home = () => {
               <div>
                 <p><strong>Prediction:</strong> {result.prediction}</p>
                 <p><strong>Confidence:</strong> {result.confidence}%</p>
-      
+
+                {/* {result.related_articles && result.related_articles.length > 0 && (
+                  <div className="related-articles-preview">
+                    <p><strong>Related Articles Found:</strong> {result.related_articles.length}</p>
+                    <button
+                      className="view-articles-btn"
+                      onClick={() => navigate('/blog', {
+                        state: { relatedArticles: result.related_articles }
+                      })}
+                    >
+                      📚 View Related Articles
+                    </button>
+                  </div>
+                )} */}
+
+                 {typeof result.credibilityScore === "number" && (
+                  <p><strong>Credibility Score:</strong> {result.credibilityScore}/100</p>
+                )}
+
+                {/* {result.source_verification?.length > 0 && (
+                  <div className="source-verification">
+                    <strong>Source Verification:</strong>
+                    <ul>
+                      {result.source_verification.map((item, idx) => (
+                        <li key={idx}>✔ {item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )} */}
+
               </div>
             )}
           </div>

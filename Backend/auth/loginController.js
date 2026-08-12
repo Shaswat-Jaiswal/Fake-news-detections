@@ -51,7 +51,7 @@ export const login = async (req, res) => {
         firstName: user.firstName,
         lastName: user.lastName,
         username: user.username,   // ✅ added
-        email: user.email
+        email: user.email.toLowerCase()
       }
     });
 

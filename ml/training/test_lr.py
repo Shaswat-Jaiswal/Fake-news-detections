@@ -23,8 +23,9 @@ os.makedirs(MODEL_DIR, exist_ok=True)
 df1 = pd.read_csv(os.path.join(DATA_DIR, "news.csv"))
 df2 = pd.read_csv(os.path.join(DATA_DIR, "fakenewsnet_clean.csv"))
 df3 = pd.read_csv(os.path.join(DATA_DIR, "Book1.csv"), encoding="latin1")
+df4 = pd.read_csv(os.path.join(DATA_DIR, "Book2.csv"), encoding="latin1")
 
-df = pd.concat([df1, df2, df3], ignore_index=True)
+df = pd.concat([df1, df2, df3, df4], ignore_index=True)
 df.dropna(inplace=True)
 
 print("📦 Total rows:", len(df))
@@ -84,3 +85,4 @@ pickle.dump(model, open(os.path.join(MODEL_DIR, "model_lr.pkl"), "wb"))
 pickle.dump(vectorizer, open(os.path.join(MODEL_DIR, "vectorizer_lr.pkl"), "wb"))
 
 print("✅ LR model saved successfully")
+

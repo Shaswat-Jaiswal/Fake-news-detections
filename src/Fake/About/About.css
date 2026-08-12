@@ -1,0 +1,81 @@
+.about-container{
+  background-color: #0f172a; /* Dark background */
+}
+
+.about-container-1{
+  max-width: 1000px;
+  margin: auto;
+  padding: 40px 20px;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  line-height: 1.7;
+  color: #e5e7eb; /* light text */
+}
+
+.about-title{
+  font-size: 38px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 20px;
+  color: #38bdf8; /* sky blue heading */
+}
+
+.about-description{
+  text-align: center;
+  font-size: 18px;
+  margin-bottom: 40px;
+  color: #cbd5f5;
+}
+
+.about-section{
+  margin-bottom: 35px;
+  background: #1e293b; /* dark card */
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0px 6px 20px rgba(0,0,0,0.4);
+  transition: transform 0.2s ease;
+}
+
+.about-section:hover{
+  transform: translateY(-4px);
+}
+
+.about-section h2{
+  font-size: 24px;
+  margin-bottom: 15px;
+  color: #60a5fa; /* blue heading */
+}
+
+.about-section p{
+  font-size: 16px;
+  color: #d1d5db;
+}
+
+.about-section ul{
+  padding-left: 20px;
+}
+
+.about-section li{
+  margin-bottom: 8px;
+  font-size: 16px;
+  color: #e5e7eb;
+}
+
+.developers{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dev{
+  background: #334155;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  color: #f1f5f9;
+  transition: background 0.2s ease;
+}
+
+.dev:hover{
+  background: #3b82f6;
+  color: white;
+}

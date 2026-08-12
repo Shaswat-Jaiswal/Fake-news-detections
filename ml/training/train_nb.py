@@ -29,8 +29,9 @@ os.makedirs(MODEL_DIR, exist_ok=True)
 df1 = pd.read_csv(os.path.join(DATA_DIR, "news.csv"))[["text", "label"]]
 df2 = pd.read_csv(os.path.join(DATA_DIR, "fakenewsnet_clean.csv"))[["text", "label"]]
 df3 = pd.read_csv(os.path.join(DATA_DIR, "Book1.csv"), encoding="latin1")[["text", "label"]]
+df4 = pd.read_csv(os.path.join(DATA_DIR, "Book2.csv"), encoding="latin1")[["text", "label"]]
 
-df = pd.concat([df1, df2, df3], ignore_index=True)
+df = pd.concat([df1, df2, df3, df4], ignore_index=True)
 df.dropna(inplace=True)
 
 print("📦 Total rows:", len(df))

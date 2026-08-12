@@ -11,6 +11,7 @@ DATA_DIR = os.path.abspath(os.path.join(BASE_DIR, "../data"))
 FAKENEWSNET_PATH = os.path.join(DATA_DIR, "fakenewsnet_clean.csv")
 NEWS_PATH = os.path.join(DATA_DIR, "news.csv")
 BOOK1_PATH = os.path.join(DATA_DIR, "Book1.csv")
+BOOK2_PATH = os.path.join(DATA_DIR, "Book2.csv")
 
 # ===============================
 # LOAD DATASETS (Cache them)
@@ -41,13 +42,17 @@ def load_datasets():
                 datasets.append(df_news)
                 print(f"✅ Loaded news.csv: {len(df_news)} articles")
         
-        # Load Book1.csv
-        if os.path.exists(BOOK1_PATH):
-            df_book1 = pd.read_csv(BOOK1_PATH)
-            if 'text' in df_book1.columns and 'label' in df_book1.columns:
-                datasets.append(df_book1)
-                print(f"✅ Loaded Book1.csv: {len(df_book1)} articles")
-        
+        # Load Book2.csv (user-added news)
+        if os.path.exists(BOOK2_PATH):
+            try:
+                df_book2 = pd.read_csv(BOOK2_PATH)
+                if 'text' in df_book2.columns and 'label' in df_book2.columns:
+                    datasets.append(df_book2)
+                    print(f"✅ Loaded Book2.csv: {len(df_book2)} articles")
+            except pd.errors.EmptyDataError:
+                # Empty file (no header yet) - skip loading
+                print("⚠️ Book2.csv exists but is empty; skipping")
+
         if datasets:
             _dataset_cache = pd.concat(datasets, ignore_index=True)
             print(f"✅ Total dataset size: {len(_dataset_cache)} articles")
@@ -123,6 +128,32 @@ def find_dataset_match(text: str, similarity_threshold: float = 0.75) -> dict:
     except Exception as e:
         print(f"❌ Dataset matching error: {str(e)}")
         return {"found": False, "label": None, "similarity": 0.0, "source": "error", "error": str(e)}
+
+# ===============================
+# ADD NEW NEWS TO DATASET
+# ===============================
+def add_news_to_dataset(text: str, label: int):
+    try:
+        new_row = pd.DataFrame({
+            "text": [text],
+            "label": [label]
+        })
+
+        # Save user-added news to Book2.csv (as requested)
+        # If the file doesn't exist or is empty, write header first
+        if not os.path.exists(BOOK2_PATH) or os.path.getsize(BOOK2_PATH) == 0:
+            new_row.to_csv(BOOK2_PATH, index=False)
+        else:
+            new_row.to_csv(BOOK2_PATH, mode="a", header=False, index=False)
+
+        # Clear cache so next load_datasets() sees the new row
+        global _dataset_cache
+        _dataset_cache = None
+
+        print(f"✅ Added new news to dataset: {text[:60]}")
+
+    except Exception as e:
+        print(f"❌ Dataset write error: {str(e)}")
 
 # ===============================
 # INITIALIZE DATASETS ON MODULE LOAD

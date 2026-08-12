@@ -10,11 +10,18 @@ export const signup = async (req, res) => {
   if (!firstName || !lastName || !email || !username || !password) {
     return res.status(400).json({ message: "Missing required fields" });
   }
+  
+  if (!/^(?=.*[A-Z])(?=.*[0-9]).{6,}$/.test(password)) {
+  return res.status(400).json({
+    message: "Password must be at least 6 characters long, include 1 uppercase letter and 1 number"
+  });
+}
 
   try {
 
     const existingUser = await User.findOne({
-      $or: [{ email }, { username }]
+      $or: [{ email: email.toLowerCase() }, 
+        { username }]
     });
 
     if (existingUser) {
@@ -26,7 +33,7 @@ export const signup = async (req, res) => {
     const user = new User({
       firstName,
       lastName,
-      email,
+      email: email.toLowerCase(),
       username,
       password
     });
@@ -46,7 +53,7 @@ export const signup = async (req, res) => {
         id: user._id,
         firstName: user.firstName,
         lastName: user.lastName,
-        email: user.email,
+        email: user.email.toLowerCase(),
         username: user.username
       }
     });

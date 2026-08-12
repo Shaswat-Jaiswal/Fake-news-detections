@@ -16,9 +16,9 @@ export const Navbar = () => {
         
          <div className="nav-right">
         <h2 className="nav-item" onClick={() => navigate("/home")}> Home </h2>
-        <h2 className="nav-item"> About </h2>
-        <h2 className="nav-item"> Blog </h2>
-        <h2 className="nav-item"> Setting </h2>
+       <h2 className="nav-item" onClick={() => navigate("/about")}> About </h2>
+        <h2 className="nav-item" onClick={() => navigate("/blog")}> Blog </h2>
+        <h2 className="nav-item" onClick={() => navigate("/setting")}> Setting </h2>
         </div>
         </div>
     )

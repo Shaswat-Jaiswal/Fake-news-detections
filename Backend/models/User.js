@@ -30,25 +30,11 @@ const userSchema = new mongoose.Schema(
 );
 
 // 🔐 PASSWORD HASHING (before save)
-userSchema.pre("save", async function (next) {
-  // debug: inspect what 'next' is when hook runs
-  try {
-    console.log('pre-save hook - typeof next:', typeof next);
-  } catch (e) {
-    console.error('pre-save hook logging failed', e);
-  }
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
 
-  // agar password change nahi hua, dobara hash mat karo
-  if (!this.isModified("password")) {
-    if (typeof next === 'function') return next();
-    return;
-  }
-
-  // password ko hash karo
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-
-  if (typeof next === 'function') next();
 });
 
 
@@ -59,3 +45,4 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
 
 
 export const User = mongoose.model("User", userSchema);
+

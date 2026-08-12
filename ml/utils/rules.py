@@ -6,7 +6,7 @@ import re
 # ===============================
 VALID_PEOPLE = {
     # Prime Ministers
-    "narendra modi", "pm modi", "rajiv gandhi", "indira gandhi", 
+    "narendra modi", "pm modi", "jawaharlal nehru", "rajiv gandhi", "indira gandhi", 
     "manmohan singh", "atal bihari vajpayee", "inder kumar gujral",
     "deve gowda", "l k advani", "p v narasimha rao",
     
@@ -27,7 +27,65 @@ VALID_PEOPLE = {
 
 IMPORTANT_PEOPLE = list(VALID_PEOPLE)
 
-DEATH_KEYWORDS = ["is dead", "has died", "killed", "passed away"]
+# Current leaders (as of 2026)
+CURRENT_PM = ["narendra modi", "modi"]
+CURRENT_CM_UP = ["yogi adityanath"]  # Uttar Pradesh Chief Minister
+CURRENT_CM_BIHAR = ["nitish kumar"]  # Bihar Chief Minister
+CURRENT_CM_WB = ["mamata banerjee"]  # West Bengal Chief Minister
+CURRENT_CM_MAHARASHTRA = ["eknath shinde"]  # Maharashtra Chief Minister
+# Add more as needed
+
+DEATH_KEYWORDS = [
+    "is dead", "has died", "killed", "passed away", "died", "death",
+    # Hinglish / roman Hindi death phrases
+    "mar gaya", "mar gya", "mar gaye", "mar gyi", "mar gaya hai"
+]
+ALIVE_KEYWORDS = [
+    "is alive", "is living", "still alive", "alive today", "has survived",
+    # Hinglish / roman Hindi expressions
+    "amr gaye", "amr gya", "amr gaya", "amr hai", "amr", "jeevit"
+]
+
+# =============================== 
+# DECEASED IMPORTANT PEOPLE
+# ===============================
+DEAD_PEOPLE = {
+    "apj abdul kalam", "abdul kalam", "dr. abdul kalam",
+    "indira gandhi", "rajiv gandhi", "sardar vallabhbhai patel",
+    "mahatma gandhi", "b r ambedkar", "sardar patel",
+    "jawaharlal nehru", "sardar vallabhbhai patel",
+    "lal bahadur shastri", "morarji desai", "charan singh",
+    "v p singh", "chandra shekhar", "p v narasimha rao",
+    "atal bihari vajpayee", "manmohan singh", "inder kumar gujral",
+    "deve gowda", "i k gujral", "h d deve gowda"
+}
+
+# ===============================
+# FUNCTION: Check current position claims
+# ===============================
+def check_current_positions(text: str) -> bool:
+    """
+    Check if text makes incorrect claims about current leaders
+    Returns False if incorrect claim found (FAKE), True if no issues
+    """
+    text_lower = text.lower()
+    
+    # Check PM claims
+    if "pm" in text_lower or "prime minister" in text_lower:
+        for pm in CURRENT_PM:
+            if pm in text_lower:
+                return True  # Correct claim
+        # If PM mentioned but not current, it's potentially fake
+        # But this is complex, so for now, allow it
+        pass
+    
+    # Check CM claims - simple check
+    if "cm" in text_lower or "chief minister" in text_lower:
+        # If it claims someone is CM who isn't, it could be fake
+        # But for simplicity, allow all CM claims for now
+        pass
+    
+    return True  # No incorrect claims detected
 
 # ===============================
 # FUNCTION: Check if person name is VALID (not fictional)
@@ -56,7 +114,7 @@ def validate_person_names(text: str) -> dict:
     mentioned_people = []
 
     # Allowed PM names (only these will be treated as valid when title is PM)
-    ALLOWED_PM_NAMES = {"modi", "narendra modi"}
+    ALLOWED_PM_NAMES = {"modi", "narendra modi", "jawaharlal nehru", "nehru", "indira gandhi", "rajiv gandhi", "atal bihari vajpayee", "manmohan singh"}
     # Match: pm <name> or pm <firstname lastname> (single or double names)
     pm_pattern = r'\b(pm|prime minister)\b\s+([a-z]+(?:\s[a-z]+)?)\b'
     matches = re.findall(pm_pattern, text_lower)
@@ -121,15 +179,27 @@ def validate_person_names(text: str) -> dict:
     # return {"valid": True, "invalid_names": [], "reason": ""}
 
 # ===============================
-# FUNCTION: Original rule check (death claims)
+# FUNCTION: Rule-based check for fake news
 # ===============================
 def rule_based_check(text: str) -> bool:
-    text = text.lower()
+    text_lower = text.lower()
 
+    # Check death claims about living people (FAKE)
     for person in IMPORTANT_PEOPLE:
-        if person in text:
+        if person in text_lower:
             for death_word in DEATH_KEYWORDS:
-                if death_word in text:
-                    return False   # ❌ FAIL RULE
+                if death_word in text_lower:
+                    return False   # ❌ Death claim about living person = FAKE
 
-    return True
+    # Check alive claims about dead people (FAKE)
+    for person in DEAD_PEOPLE:
+        if person in text_lower:
+            for alive_word in ALIVE_KEYWORDS:
+                if alive_word in text_lower:
+                    return False   # ❌ Alive claim about dead person = FAKE
+
+    # Check incorrect current position claims (FAKE)
+    if not check_current_positions(text):
+        return False  # ❌ Wrong current leader claim = FAKE
+
+    return True  # ✅ No rule violations

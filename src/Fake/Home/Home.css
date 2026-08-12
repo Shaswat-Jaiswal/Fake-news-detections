@@ -137,3 +137,44 @@ body{
   padding: 15px;
   border-radius: 10px;
 }
+
+/* Related Articles Preview */
+.related-articles-preview {
+  margin: 15px 0;
+  padding: 15px;
+  background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+  border: 1px solid #0ea5e9;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.related-articles-preview p {
+  margin: 0 0 12px 0;
+  color: #0c4a6e;
+  font-weight: 500;
+}
+
+.view-articles-btn {
+  background: linear-gradient(135deg, #059669, #047857);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-articles-btn:hover {
+  background: linear-gradient(135deg, #047857, #065f46);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+}
+
+.view-articles-btn:active {
+  transform: translateY(0);
+}

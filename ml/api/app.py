@@ -1,22 +1,30 @@
 from flask import Flask, request, jsonify
 import pickle
 import os
+import sys
 from scipy.sparse import hstack
+
+# Ensure the ML package root is on sys.path so this module can run as a script
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(BASE_DIR, ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 # ===============================
 # INTERNAL IMPORTS
 # ===============================
-from ml.utils.guardian import guardian_strong_match
-from ml.utils.non_news import is_non_news
-from ml.utils.dataset_matcher import find_dataset_match
-from ml.preprocessing.text_cleaner import clean_text
-from ml.utils.rules import rule_based_check, validate_person_names
+from utils.guardian import guardian_strong_match
+from utils.news import newsapi_strong_match
+from utils.non_news import is_non_news
+from utils.dataset_matcher import find_dataset_match, add_news_to_dataset
+from utils.translator import translate_to_english
+from preprocessing.text_cleaner import clean_text
+from utils.rules import rule_based_check, validate_person_names
 
 # ===============================
 # FLASK APP
 # ===============================
 app = Flask(__name__)
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # ===============================
 # MODEL PATHS
@@ -124,26 +132,45 @@ def home():
 def predict():
     try:
         text = request.json.get("text", "").strip()
-        
         if not text:
             return jsonify({"error": "Text is empty"}), 400
-        
-        # =========================================
+
+        # Translate Hindi/Hinglish inputs to English before analysis
+        text = translate_to_english(text)
+        cleaned_text = preprocess_text(text)
+
+        # -------------------------------
+        # 0️⃣ FAKE keyword detection (instant flag)
+        # -------------------------------
+        FAKE_KEYWORDS = {"alien", "ufo", "zombie", "time travel", 
+                         "parallel universe", "dragon", "ghost"}
+        for kw in FAKE_KEYWORDS:
+            if kw in cleaned_text:
+                return jsonify({
+                    "prediction": "Fake",
+                    "confidence": 99,
+                    "reason": f"Obvious fake keyword detected: '{kw}'"
+                })
+
+        # -------------------------------
+        # 1️⃣ Dataset match
+        # -------------------------------
         try:
             dataset_result = find_dataset_match(text)
-            
             if dataset_result["found"]:
                 prediction = "Real" if dataset_result["label"] == 1 else "Fake"
                 return jsonify({
                     "prediction": prediction,
                     "confidence": round(dataset_result["similarity"] * 100, 2),
-                    "source": "dataset",
-                    "similarity": dataset_result["similarity"]
+                    "reason": "Cross-referenced with dataset",
+                    "source": "dataset"
                 })
         except Exception as e:
             print(f"⚠️ Dataset match error: {str(e)}")
-        
-        # 1️⃣ Check for fake people (unknown fictional names)
+
+        # -------------------------------
+        # 2️⃣ Fake / unknown people detection
+        # -------------------------------
         valid = validate_person_names(text)
         if not valid["valid"]:
             return jsonify({
@@ -151,22 +178,53 @@ def predict():
                 "confidence": 99,
                 "reason": valid["reason"]
             })
-        
-        # 2️⃣ Use ML ensemble prediction
-        result = ensemble_predict(text)
-        
-        return jsonify({
-            "prediction": result["prediction"],
-            "confidence": result["confidence"],
-            "reason": result["reason"]
-        })
-    
+
+        # -------------------------------
+        # 3️⃣ Rule-based checks (alive/dead contradictions)
+        # -------------------------------
+        if not rule_based_check(text):
+            return jsonify({
+                "prediction": "Fake",
+                "confidence": 99,
+                "reason": "Rule-based violation (alive/dead mismatch)"
+            })
+
+        # -------------------------------
+        # 4️⃣ Non-news detection
+        # -------------------------------
+        if is_non_news(text):
+            return jsonify({
+                "prediction": "Fake",
+                "confidence": 95,
+                "reason": "Non-news or casual text detected"
+            })
+
+        # -------------------------------
+        # 5️⃣ Guardian API verification
+        # -------------------------------
+        try:
+            if guardian_strong_match(text):
+                return jsonify({
+                    "prediction": "Real",
+                    "confidence": 95,
+                    "reason": "Verified by Guardian API",
+                    "source": "Guardian API"
+                })
+        except Exception as e:
+            print(f"⚠️ Guardian API check error: {str(e)}")
+
+        # -------------------------------
+        # 6️⃣ ML ensemble fallback
+        # -------------------------------
+        ml_result = ensemble_predict(text)
+        return jsonify(ml_result)
+
     except Exception as e:
-        print(f"❌ Predict route error: {str(e)}")
+        print(f"❌ Prediction route error: {str(e)}")
         return jsonify({
             "prediction": "Fake",
-            "confidence": 0.0,
-            "error": str(e)
+            "confidence": 0,
+            "reason": f"Unexpected error: {str(e)}"
         }), 500
 
 # ===============================
@@ -174,30 +232,34 @@ def predict():
 # ===============================
 @app.route("/check", methods=["POST"])
 def check_news():
+    print("🔍 Received check request")
     text = request.json.get("text", "").strip()
+    print(f"📝 Text: {text[:50]}...")
 
     if not text:
+        print("❌ Empty text")
         return jsonify({"error": "Text is empty"}), 400
 
     source_verification = []
+    is_from_dataset = False
 
-    # 4️⃣ Guardian verification (check against real news sources)
-    guardian_real = guardian_strong_match(text)
-    if guardian_real:
-        source_verification.append("Published in The Guardian.")
-
+    print("🔍 Checking dataset...")
     # Check dataset match
     dataset_result = None
     try:
         dataset_result = find_dataset_match(text)
         if dataset_result["found"]:
             source_verification.append("Cross-referenced with database.")
+            is_from_dataset = True
+            print("✅ Found in dataset")
     except Exception as e:
         print(f"⚠️ Dataset match error: {str(e)}")
 
     # If dataset found, return with dataset prediction
     if dataset_result and dataset_result["found"]:
         prediction = "Real" if dataset_result["label"] == 1 else "Fake"
+        print(f"📊 Dataset prediction: {prediction} (source={dataset_result.get('source')})")
+
         return jsonify({
             "prediction": prediction,
             "confidence": round(dataset_result["similarity"] * 100, 2),
@@ -206,23 +268,37 @@ def check_news():
             "source_verification": source_verification
         })
 
+    print("🔍 Running rule-based checks...")
     # 1️⃣ Non-news (casual statements like weather, college closure, etc.)
     if is_non_news(text):
+        print("🤖 Non-news detected")
+        if not is_from_dataset:
+            add_news_to_dataset(text, 0)
         return jsonify({"prediction": "Fake", "confidence": 90, "reason": "Casual/non-news statement"})
 
     # 2️⃣ Fake people (unknown fictional names)
+    print("🔍 Checking person names...")
     valid = validate_person_names(text)
     if not valid["valid"]:
+        print("👤 Fake person detected")
+        if not is_from_dataset:
+            add_news_to_dataset(text, 0)
         return jsonify({"prediction": "Fake", "confidence": 100, "reason": valid["reason"]})
 
     # 3️⃣ Rule-based (death claims about real people)
+    print("🔍 Checking rules...")
     if not rule_based_check(text):
+        print("📜 Rule violation detected")
+        if not is_from_dataset:
+            add_news_to_dataset(text, 0)
         return jsonify({"prediction": "Fake", "confidence": 100, "reason": "Death claim rule violation"})
 
     # 4️⃣ Guardian verification (check against real news sources)
+    print("📰 Checking Guardian...")
     guardian_real = guardian_strong_match(text)
     if guardian_real:
         source_verification.append("Published in The Guardian.")
+        print("✅ Guardian match found")
 
     # Decide prediction
     if guardian_real:
@@ -238,6 +314,10 @@ def check_news():
             "confidence": 80,
             "source": "default"
         }
+
+    print(f"📊 Final prediction: {response['prediction']}")
+    if not is_from_dataset:
+        add_news_to_dataset(text, 1)
 
     return jsonify(response)
 # ===============================
